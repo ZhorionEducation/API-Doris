@@ -1,0 +1,247 @@
+paths:
+  /api/employee-assignaments:
+    get:
+      tags:
+        - Employee Assignaments
+      summary: Obtener todas las asignaciones
+      description: Devuelve una página de asignaciones con el nombre del servicio y del empleado.
+      operationId: getAllAssignaments
+      parameters:
+        - name: page
+          in: query
+          description: Número de página (inicia en 1).
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limit
+          in: query
+          description: Cantidad de registros por página.
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+      responses:
+        '200':
+          description: Página de asignaciones obtenida correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssignamentPage'
+        '400':
+          description: Parámetros de paginación inválidos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Error al obtener las asignaciones.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    post:
+      tags:
+        - Employee Assignaments
+      summary: Registrar una asignación
+      description: Crea una nueva asignación validando que el empleado no tenga otra asignación activa ese día ni esté repetido en el mismo servicio.
+      operationId: registerAssignament
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignamentInput'
+      responses:
+        '201':
+          description: Asignación registrada correctamente.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Asignacion registrada con exito
+                  id:
+                    type: integer
+                    example: 7
+        '400':
+          description: Campos obligatorios faltantes, formato inválido o servicio/empleado inexistente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflicto por fecha ocupada o servicio ya asignado al empleado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Error al registrar la asignación.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/employee-assignaments/{id}:
+    get:
+      tags:
+        - Employee Assignaments
+      summary: Obtener una asignación por ID
+      description: Devuelve el detalle de una asignación específica.
+      operationId: getAssignamentsById
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID único de la asignación.
+          schema:
+            type: integer
+            example: 1
+      responses:
+        '200':
+          description: Asignación obtenida correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Assignament'
+        '400':
+          description: ID inválido.
+        '404':
+          description: Asignación no encontrada.
+        '500':
+          description: Error al obtener la asignación.
+
+    put:
+      tags:
+        - Employee Assignaments
+      summary: Actualizar una asignación
+      description: Actualiza los datos de una asignación existente validando conflictos de fecha y servicio.
+      operationId: updateAssignament
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID de la asignación a actualizar.
+          schema:
+            type: integer
+            example: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignamentInput'
+      responses:
+        '200':
+          description: Asignación actualizada correctamente.
+        '400':
+          description: Datos inválidos o servicio/empleado inexistente.
+        '404':
+          description: Asignación no encontrada.
+        '409':
+          description: Conflicto por fecha ocupada o servicio ya asignado al empleado.
+        '500':
+          description: Error al actualizar la asignación.
+
+    delete:
+      tags:
+        - Employee Assignaments
+      summary: Eliminar una asignación
+      description: Elimina una asignación por su ID.
+      operationId: deleteAssignament
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID de la asignación a eliminar.
+          schema:
+            type: integer
+            example: 1
+      responses:
+        '200':
+          description: Asignación eliminada correctamente.
+        '400':
+          description: ID inválido.
+        '404':
+          description: Asignación no encontrada.
+        '500':
+          description: Error al eliminar la asignación.
+
+components:
+  schemas:
+    AssignamentInput:
+      type: object
+      required:
+        - servicio_codigo
+        - empleado_documento
+        - fecha_asignacion
+      properties:
+        servicio_codigo:
+          type: string
+          example: 'SRV-001'
+        empleado_documento:
+          type: string
+          example: '1017890002'
+        fecha_asignacion:
+          type: string
+          format: date
+          example: '2026-12-15'
+        observaciones:
+          type: string
+          nullable: true
+          example: 'Disponible en jornada mañana'
+        estado:
+          type: string
+          enum:
+            - Activo
+            - Inactivo
+          default: Activo
+          example: Activo
+
+    Assignament:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        servicio_codigo:
+          type: string
+          example: 'SRV-001'
+        servicio_nombre:
+          type: string
+          example: 'Limpieza facial profunda'
+        empleado_documento:
+          type: string
+          example: '1017890002'
+        empleado_nombre:
+          type: string
+          example: 'Natalia Pérez Zapata'
+        fecha_asignacion:
+          type: string
+          format: date
+          example: '2024-02-05'
+        observaciones:
+          type: string
+          nullable: true
+          example: null
+        estado:
+          type: string
+          example: 'Activo'
+
+    AssignamentPage:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Assignament'
+        pagination:
+          $ref: '#/components/schemas/Pagination'
+          

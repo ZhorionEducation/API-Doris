@@ -1,0 +1,309 @@
+paths:
+  /api/product-management:
+    get:
+      tags:
+        - Product Management
+      summary: Obtener todos los productos
+      description: Devuelve una página de productos registrados con su categoría asociada.
+      operationId: getAllProducts
+      parameters:
+        - name: page
+          in: query
+          description: Número de página (inicia en 1).
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limit
+          in: query
+          description: Cantidad de productos por página.
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+      responses:
+        '200':
+          description: Página de productos obtenida correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductPage'
+        '400':
+          description: Parámetros de paginación inválidos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Error al obtener los productos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    post:
+      tags:
+        - Product Management
+      summary: Registrar un producto
+      description: Crea un nuevo producto en la base de datos validando SKU y relación con categoría y proveedor.
+      operationId: registerProduct
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateProduct'
+      responses:
+        '201':
+          description: Producto registrado correctamente.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Producto registrado con exito
+                  id:
+                    type: integer
+                    example: 10
+        '400':
+          description: Datos inválidos, campos obligatorios faltantes o categoría/proveedor inexistente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Ya existe un producto con ese SKU.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Error al registrar el producto.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/product-management/{id}:
+    get:
+      tags:
+        - Product Management
+      summary: Obtener un producto por ID
+      description: Devuelve el detalle completo de un producto.
+      operationId: getProductById
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID único del producto.
+          schema:
+            type: integer
+            example: 1
+      responses:
+        '200':
+          description: Producto obtenido correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '400':
+          description: ID inválido.
+        '404':
+          description: Producto no encontrado.
+        '500':
+          description: Error al obtener el producto.
+
+    put:
+      tags:
+        - Product Management
+      summary: Actualizar un producto
+      description: Actualiza los datos de un producto existente por su ID.
+      operationId: updateProduct
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID del producto a actualizar.
+          schema:
+            type: integer
+            example: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProduct'
+      responses:
+        '200':
+          description: Producto actualizado correctamente.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Producto actualizado con exito
+        '400':
+          description: Datos inválidos o faltantes.
+        '404':
+          description: Producto no encontrado.
+        '409':
+          description: Ya existe otro producto con ese SKU.
+        '500':
+          description: Error al actualizar el producto.
+
+    delete:
+      tags:
+        - Product Management
+      summary: Eliminar un producto
+      description: Elimina un producto por su ID.
+      operationId: deleteProduct
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID del producto a eliminar.
+          schema:
+            type: integer
+            example: 1
+      responses:
+        '200':
+          description: Producto eliminado correctamente.
+        '400':
+          description: ID inválido.
+        '404':
+          description: Producto no encontrado.
+        '500':
+          description: Error al eliminar el producto.
+
+components:
+  schemas:
+    CreateProduct:
+      type: object
+      required:
+        - sku
+        - nombre
+        - categoria_id
+        - proveedor_id
+      properties:
+        sku:
+          type: string
+          example: 'PROD-001'
+        nombre:
+          type: string
+          example: 'Leche Deslactosada 1L'
+        categoria_id:
+          type: integer
+          example: 1
+        proveedor_id:
+          type: integer
+          example: 2
+        stock:
+          type: integer
+          default: 0
+          example: 50
+        costo_unitario:
+          type: number
+          format: double
+          example: 3200
+        precio_venta:
+          type: number
+          format: double
+          example: 4500
+        estado:
+          type: string
+          enum:
+            - Activo
+            - Inactivo
+          default: Activo
+          example: Activo
+
+    UpdateProduct:
+      type: object
+      required:
+        - sku
+        - nombre
+        - categoria_id
+        - proveedor_id
+      properties:
+        sku:
+          type: string
+          example: 'PROD-001'
+        nombre:
+          type: string
+          example: 'Leche Deslactosada 1L'
+        categoria_id:
+          type: integer
+          example: 1
+        proveedor_id:
+          type: integer
+          example: 2
+        stock:
+          type: integer
+          example: 60
+        costo_unitario:
+          type: number
+          format: double
+          example: 3200
+        precio_venta:
+          type: number
+          format: double
+          example: 4800
+        estado:
+          type: string
+          enum:
+            - Activo
+            - Inactivo
+          example: Activo
+
+    Product:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        sku:
+          type: string
+          example: 'PROD-001'
+        nombre:
+          type: string
+          example: 'Leche Deslactosada 1L'
+        categoria_id:
+          type: integer
+          example: 1
+        categoria_nombre:
+          type: string
+          example: 'Lácteos'
+        proveedor_id:
+          type: integer
+          example: 2
+        stock:
+          type: integer
+          example: 50
+        costo_unitario:
+          type: number
+          format: double
+          example: 3200
+        precio_venta:
+          type: number
+          format: double
+          example: 4500
+        estado:
+          type: string
+          example: 'Activo'
+
+    ProductPage:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Product'
+        pagination:
+          $ref: '#/components/schemas/Pagination'

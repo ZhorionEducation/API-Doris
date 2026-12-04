@@ -1,0 +1,373 @@
+openapi: 3.0.3
+info:
+  title: DORIS API - Módulo de Fichas Técnicas
+  description: Documentación de endpoints para la gestión de fichas técnicas de servicios en Centro de Estética Buitrago (DORIS).
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:4000/api/technical-sheets
+    description: Servidor local de desarrollo
+
+tags:
+  - name: Fichas Técnicas
+    description: Operaciones CRUD para el catálogo de fichas técnicas de servicios
+
+paths:
+  /services:
+    get:
+      tags:
+        - Fichas Técnicas
+      summary: Listar servicios activos disponibles
+      description: Obtiene los servicios activos de `tb_servicios` para poblar el selector en el formulario de creación y edición de fichas técnicas.
+      responses:
+        '200':
+          description: Lista de servicios activos obtenida exitosamente
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ServiceOption'
+        '500':
+          description: Error interno del servidor al consultar servicios
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /:
+    get:
+      tags:
+        - Fichas Técnicas
+      summary: Obtener todas las fichas técnicas (paginado)
+      description: Devuelve el listado paginado de fichas técnicas junto con el nombre del servicio asociado.
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+          description: Número de página a consultar
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+          description: Cantidad de registros por página
+      responses:
+        '200':
+          description: Listado paginado de fichas técnicas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedTechnicalSheets'
+        '400':
+          description: Parámetros de paginación inválidos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Error interno del servidor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    post:
+      tags:
+        - Fichas Técnicas
+      summary: Registrar una nueva ficha técnica
+      description: Crea una ficha técnica vinculada a un servicio existente (`servicio_codigo`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TechnicalSheetInput'
+      responses:
+        '201':
+          description: Ficha técnica registrada con éxito
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Ficha tecnica registrada con exito
+                  id:
+                    type: integer
+                    example: 1
+        '400':
+          description: Datos inválidos, campos obligatorios faltantes o `servicio_codigo` inexistente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflicto por código de ficha técnica duplicado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Error interno del servidor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /{id}:
+    get:
+      tags:
+        - Fichas Técnicas
+      summary: Obtener una ficha técnica por ID
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: ID autoincremental de la ficha técnica
+      responses:
+        '200':
+          description: Detalle de la ficha técnica encontrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TechnicalSheet'
+        '400':
+          description: ID inválido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Ficha técnica no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Error interno del servidor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    put:
+      tags:
+        - Fichas Técnicas
+      summary: Actualizar una ficha técnica existente
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: ID de la ficha técnica a actualizar
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TechnicalSheetInput'
+      responses:
+        '200':
+          description: Ficha técnica actualizada con éxito
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Ficha tecnica actualizada con exito
+        '400':
+          description: Datos inválidos o `servicio_codigo` inexistente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Ficha técnica no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Ya existe otra ficha técnica con ese código
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Error interno del servidor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    delete:
+      tags:
+        - Fichas Técnicas
+      summary: Eliminar una ficha técnica
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: ID de la ficha técnica a eliminar
+      responses:
+        '200':
+          description: Ficha técnica eliminada con éxito
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Ficha tecnica eliminada con exito
+        '400':
+          description: ID inválido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Ficha técnica no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Error interno del servidor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  schemas:
+    ServiceOption:
+      type: object
+      properties:
+        codigo:
+          type: string
+          maxLength: 20
+          example: SRV-001
+        nombre:
+          type: string
+          maxLength: 120
+          example: Limpieza facial profunda
+        estado:
+          type: string
+          enum: [Activo, Inactivo]
+          example: Activo
+
+    TechnicalSheet:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        servicio_codigo:
+          type: string
+          maxLength: 20
+          example: SRV-001
+        servicio_nombre:
+          type: string
+          nullable: true
+          example: Limpieza facial profunda
+        nombre:
+          type: string
+          maxLength: 120
+          example: Protocolo Limpieza Facial Profunda
+        codigo:
+          type: string
+          maxLength: 20
+          example: FT-001
+        descripcion:
+          type: string
+          nullable: true
+          example: Protocolo estándar de higienización, vaporización, extracción e hidratación facial.
+        observaciones:
+          type: string
+          nullable: true
+          example: Verificar alergias a principios activos antes de aplicar mascarilla.
+        estado:
+          type: string
+          enum: [Activo, Inactivo]
+          example: Activo
+
+    TechnicalSheetInput:
+      type: object
+      required:
+        - servicio_codigo
+        - nombre
+        - codigo
+      properties:
+        servicio_codigo:
+          type: string
+          maxLength: 20
+          example: SRV-001
+        nombre:
+          type: string
+          maxLength: 120
+          example: Protocolo Limpieza Facial Profunda
+        codigo:
+          type: string
+          maxLength: 20
+          example: FT-001
+        descripcion:
+          type: string
+          nullable: true
+          example: Protocolo estándar de higienización, vaporización, extracción e hidratación facial.
+        observaciones:
+          type: string
+          nullable: true
+          example: Verificar alergias a principios activos antes de aplicar mascarilla.
+        estado:
+          type: string
+          enum: [Activo, Inactivo]
+          default: Activo
+          example: Activo
+
+    PaginatedTechnicalSheets:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/TechnicalSheet'
+        pagination:
+          type: object
+          properties:
+            page:
+              type: integer
+              example: 1
+            limit:
+              type: integer
+              example: 50
+            total:
+              type: integer
+              example: 1
+            totalPages:
+              type: integer
+              example: 1
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+          example: Mensaje descriptivo del error
